@@ -260,6 +260,9 @@ grant execute on function public.post_announcement(text, uuid, text) to anon;
 grant execute on function public.delete_announcement(uuid, uuid, text, text) to anon;
 grant execute on function public.add_photo(text, text, uuid, text) to anon;
 grant execute on function public.delete_photo(uuid, uuid, text, text) to service_role;
+-- explicit grants, so this works even when "Grant API access to new tables automatically" is off
+grant usage on schema public to anon, authenticated, service_role;
+grant select on public.members, public.events, public.rsvps, public.announcements, public.photos to anon, authenticated, service_role;
 revoke insert, update, delete, truncate on public.members, public.events, public.rsvps, public.announcements, public.photos from anon, authenticated;
 
 -- ---------- photo storage ----------
