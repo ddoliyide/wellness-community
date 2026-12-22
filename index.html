@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wellness Community</title>
+<meta name="description" content="Events, plans and photos from the Wellness Community, all in one place.">
+<meta name="theme-color" content="#1d5c4f">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Wellness">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="logo" viewBox="0 0 48 48"><defs><clipPath id="lc"><rect width="48" height="48" rx="13"/></clipPath></defs><g clip-path="url(#lc)"><rect width="48" height="48" fill="#1d5c4f"/><circle cx="24" cy="25" r="10" fill="#f2a24b"/><path d="M-2 40C6 31 15 28 24 34c9-6 18-3 26 6v10H-2z" fill="#2f8a76"/><path d="M-2 46c8-6 17-8 26-3 9-5 18-3 26 3v4H-2z" fill="#e3f0ec"/></g></symbol>
+ <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 10h18M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-groups" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c2 .6 3.2 2.4 3.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-members" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 17c.6-2 1.9-3 3.5-3s2.9 1 3.5 3M15 9.5h3M15 13h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+ <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="9.5" r="1.8" fill="currentColor"/><path d="m4 18 5-5 4 4 3-3 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 10.5 5-3v9l-5-3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+ <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6-7-11.5a7 7 0 0 1 14 0C19 15 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.5" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 21c.8-4 4-6 8-6s7.2 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+ <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+ <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 12a7 7 0 0 1 12-5l2 2M20 12a7 7 0 0 1-12 5l-2-2M18 4v5h-5M6 20v-5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<div class="app">
+  <aside class="side" aria-label="Main">
+    <div class="brandrow"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg>Wellness Community</div>
+    <nav class="nav" id="nav"></nav>
+    <div class="grow"></div>
+    <button class="btn primary" data-act="post" id="sidePost"><svg><use href="#i-plus"/></svg>Post an event</button>
+    <div class="me" id="meBox"></div>
+    <button class="linkb" id="orgBtn" data-org style="justify-self:start;margin:2px 6px"></button>
+  </aside>
+
+  <div>
+    <div class="mtop"><svg class="logo" aria-hidden="true"><use href="#logo"/></svg><b>Wellness Community</b><span class="badge sun" id="orgTag" hidden>Organizer</span><button class="mme" id="mMe" data-notme aria-label="Change name"></button></div>
+    <main id="main"></main>
+  </div>
+</div>
+<nav class="mtab" id="mtab" aria-label="Main"></nav>
+
+<dialog class="drawer" id="evd" aria-labelledby="evTitle">
+  <div class="dhead"><span class="badge" id="evGroup"></span><button class="btn ghost icon" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody" id="evBody"></div>
+</dialog>
+
+<dialog class="modal" id="postd" aria-labelledby="postTitle">
+  <div class="dhead"><b id="postTitle">Post an event</b><button class="btn ghost icon" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody">
+    <form id="pf">
+      <div class="paste">
+        <label class="fl" for="pasteBox">Shortcut: paste the WhatsApp message you'd normally send</label>
+        <textarea id="pasteBox" rows="3" style="margin-top:8px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;background:var(--surface);font-size:15px" placeholder="Prayer happening Wednesday 12/30 at 6:30 am https://us06web.zoom.us/j/…"></textarea>
+        <div class="fa" style="margin-top:8px"><button type="button" class="btn secondary sm" id="fillB">Fill in the form</button></div>
+      </div>
+      <label class="fl">Title<input id="fTitle" required placeholder="Morning prayer call"></label>
+      <div class="g3">
+        <label class="fl">Group<select id="fGroup"></select></label>
+        <label class="fl">Repeats<select id="fRep"><option value="">Doesn't repeat</option><option value="weekly">Every week</option></select></label>
+      </div>
+      <div class="g3">
+        <label class="fl">Date<input id="fDate" type="date" required></label>
+        <label class="fl">Starts<input id="fStart" type="time" required></label>
+        <label class="fl">Ends<input id="fEnd" type="time"></label>
+      </div>
+      <div class="fl">Where<div class="seg" style="grid-template-columns:1fr 1fr" id="modeSeg"><button type="button" data-mode="online" aria-pressed="true">Online</button><button type="button" data-mode="person" aria-pressed="false">In person</button></div></div>
+      <label class="fl" id="linkF">Meeting link<input id="fLink" type="url" placeholder="https://zoom.us/j/…"></label>
+      <label class="fl" id="placeF" hidden>Address or place<input id="fPlace" placeholder="Fellowship hall, 120 Main St"></label>
+      <label class="fl">Details<textarea id="fDesc" placeholder="What to expect, what to bring"></textarea></label>
+      <div class="fa"><button type="button" class="btn secondary" data-close>Cancel</button><button class="btn primary" type="submit">Post event</button></div>
+    </form>
+  </div>
+</dialog>
+
+<dialog class="modal" id="orgd" aria-labelledby="orgTitle" style="width:min(420px,94vw)">
+  <div class="dhead"><b id="orgTitle">Organizer tools</b><button class="btn ghost icon" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody"><form id="of">
+    <p class="mute" style="font-size:14px">Organizers can edit or remove any event, announcement or photo. Enter the organizer passcode shared in the leaders' chat.</p>
+    <label class="fl">Passcode<input id="oCode" type="password" inputmode="numeric" autocomplete="off" required minlength="4"></label>
+        <div class="fa"><button type="button" class="btn secondary" data-close>Cancel</button><button class="btn primary">Unlock</button></div>
+  </form></div>
+</dialog>
+<dialog class="modal" id="rdlg" aria-labelledby="rTitle">
+  <div class="dhead"><b id="rTitle">This week's roundup</b><button class="btn ghost icon" data-close aria-label="Close"><svg><use href="#i-x"/></svg></button></div>
+  <div class="dbody" style="display:grid;gap:12px">
+    <p class="mute" style="font-size:14px">Ready to paste into the WhatsApp Announcements group.</p>
+    <textarea id="rText" readonly aria-label="Roundup message" style="min-height:300px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:15px;line-height:1.5;width:100%"></textarea>
+    <div class="fa"><button class="btn secondary" data-copyround>Copy</button><a class="btn primary" id="rWa" target="_blank" rel="noopener">Open in WhatsApp</a></div>
+  </div>
+</dialog>
+<div class="welcome" id="welcome" hidden>
+  <div class="wcard">
+    <svg class="logo" style="width:52px;height:52px" aria-hidden="true"><use href="#logo"/></svg>
+    <h1>Welcome to Wellness Community</h1>
+    <p class="mute">Events, plans and photos from our WhatsApp community, all in one place.</p>
+    <form id="wf" autocomplete="off">
+      <div class="g2"><label class="fl">First name<input id="wFirst" required maxlength="30" autocomplete="given-name"></label>
+      <label class="fl">Last name<input id="wName" required maxlength="30" autocomplete="family-name"></label></div>
+      <p class="note" id="wPrev" style="margin:-2px 0 2px">Others will see you as <b id="wShow">A. Name</b></p>
+      <div id="wSug"></div>
+      <button class="btn primary lg" id="wGo" style="width:100%">Continue</button>
+    </form>
+    <p class="note">No account or password. Saved on this phone. Your first name is only used to greet you here.</p>
+  </div>
+</div>
+<div id="toast" role="status"></div>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
