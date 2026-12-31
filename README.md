@@ -37,9 +37,9 @@ This replaces the version 1 tables from the earlier name-only app. `supabase/sch
    3. Raise the email rate limit under **Authentication → Rate Limits**.
 
 ### 3. First leader
-Sign up in the app yourself, then run this in the SQL Editor, using your email:
+Sign up in the app yourself, then run this in a new query in the SQL Editor, using your email. It should show 1 row:
 ```sql
-update public.profiles set status = 'active', role = 'leader', approved_at = now() where email = 'you@example.com';
+update public.profiles set status = 'active', role = 'leader', approved_at = now() where lower(email) = 'you@example.com' returning first, email, status, role;
 ```
 From then on, leaders approve people and make other leaders from inside the app.
 

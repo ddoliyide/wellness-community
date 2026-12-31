@@ -270,5 +270,7 @@ create policy "owner or leader removes photos" on storage.objects for delete to 
   using (bucket_id = 'hub-photos' and (owner = auth.uid() or public.is_leader()));
 
 -- ---------- make yourself the first leader ----------
--- After you sign up in the app, run this once with your email:
--- update public.profiles set status = 'active', role = 'leader', approved_at = now() where email = 'you@example.com';
+-- After you sign up in the app, copy the line below into a NEW query,
+-- delete the two dashes at the start, put in your email, and run it.
+-- It should show 1 row. Don't re-run this whole file: it would reset the tables.
+-- update public.profiles set status = 'active', role = 'leader', approved_at = now() where lower(email) = 'you@example.com' returning first, email, status, role;
