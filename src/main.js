@@ -32,6 +32,8 @@ const AURAS = [['#cefe51', '#2f7f6f', '#0f0c10'], ['#f2a24b', '#c767bd', '#1a122
 const aura = (i) => { const [a, b, c] = AURAS[i % 6]; return `background:radial-gradient(55% 55% at 72% 78%,${a},transparent 70%),radial-gradient(60% 65% at 22% 18%,${b},transparent 70%),${c}`; };
 
 /* ---------- backend ---------- */
+const FROM_LINK = /access_token=|error_description=/.test(location.hash);
+const LINK_ERR = new URLSearchParams(location.hash.slice(1)).get('error_description');
 const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_ANON_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
   ...(import.meta.env.DEV && import.meta.env.VITE_TEST_JWT ? { accessToken: async () => import.meta.env.VITE_TEST_JWT } : {}),
@@ -205,7 +207,7 @@ function vJoin() {
 function vCode(kind) {
   const email = kind === 'join' ? J.email : SI.email;
   return `<div class="auth"><div class="panel">${panelTop('<button class="btn ghost sm" data-codeback>Back</button>')}
-   <h1 class="disp">Check your email</h1><p class="mute">We sent a code to <b>${esc(email)}</b>. It can take a minute. Check spam if you don’t see it.</p>
+   <h1 class="disp">Check your email</h1><p class="mute">We sent an email to <b>${esc(email)}</b>. Tap the link in it, or enter the code if it has one. It can take a minute. Check spam if you don’t see it.</p>
    <form id="code" data-kind="${kind}"><label class="fl">Code<input class="f" id="cC" inputmode="numeric" autocomplete="one-time-code" required minlength="6" maxlength="8" placeholder="••••••" style="letter-spacing:.4em;font-size:22px;text-align:center"></label>
     <button class="btn dark lg" id="cBtn">Continue</button>
     <p class="note" style="text-align:center">Didn’t get it? <button type="button" class="linkb" data-resend="${kind}" style="text-decoration:underline">Send a new code</button></p></form></div></div>`;
@@ -503,8 +505,19 @@ async function icsHref(e) { const { data } = await sb.auth.getSession(); return 
 
 /* ---------- auth actions ---------- */
 async function sendCode(email, create) {
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: create, emailRedirectTo: location.origin } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: create, emailRedirectTo: location.origin + '/' } });
   if (error) throw error;
+}
+async function finishSignIn(joining, email) {
+  await loadMe(); if (email) S.email = email;
+  SI.stage = 'email'; J.stage = 'details';
+  if (!S.me) {
+    const saved = JSON.parse(localStorage.getItem('wc_join') || 'null');
+    if (saved && !J.first) J = { ...saved, stage: 'details' };
+    J.step = J.first ? 2 : 1; go('/join'); if (!J.first) toast('Welcome! Tell us a bit about you.'); return;
+  }
+  localStorage.removeItem('wc_join');
+  await afterSignIn(); go(isMember() ? '/app/home' : '/pending');
 }
 async function afterSignIn() { await loadMe(); if (isMember()) { rpc('touch').catch(() => {}); await loadAll(); } render(); }
 
@@ -574,24 +587,20 @@ document.addEventListener('submit', async (ev) => {
       Object.assign(J, { first: $('jF').value.trim(), last: $('jL').value.trim(), phone: $('jP').value.trim(), bday: $('jBm').value && $('jBd').value ? `${$('jBm').value}-${$('jBd').value}` : '' });
       if (S.uid) { J.step = 2; render(); scrollTo(0, 0); return; }
       J.email = $('jE').value.trim().toLowerCase(); busy('j1Btn', true, 'Sending…');
-      await sendCode(J.email, true); J.stage = 'code'; render(); setTimeout(() => $('cC')?.focus(), 50);
+      await sendCode(J.email, true); localStorage.setItem('wc_join', JSON.stringify({ ...J, stage: 'details' })); J.stage = 'code'; render(); setTimeout(() => $('cC')?.focus(), 50);
     } else if (f.id === 'code') {
       busy('cBtn', true, 'Checking…');
       const kind = f.dataset.kind, email = kind === 'join' ? J.email : SI.email;
       const { error } = await sb.auth.verifyOtp({ email, token: $('cC').value.trim(), type: 'email' });
       if (error) { busy('cBtn', false, 'Continue'); toast('That code didn’t work. Check it, or send a new one.'); return; }
-      await loadMe(); S.email = email;
-      if (kind === 'join' && !S.me) { J.stage = 'details'; J.step = 2; go('/join'); return; }
-      SI.stage = 'email'; J.stage = 'details';
-      if (!S.me) { J.step = 1; go('/join'); toast('Welcome! Tell us a bit about you.'); return; }
-      await afterSignIn(); go(isMember() ? '/app/home' : '/pending');
+      await finishSignIn(kind === 'join', email);
     } else if (f.id === 'j2') {
       if (!J.ints.length) { toast('Pick at least one interest'); return; }
       if (!J.first) { J.step = 1; render(); toast('Add your name first'); return; }
       J.inv = $('jI').value.trim(); J.note = $('jN').value.trim(); busy('j2Btn', true, 'Sending…');
       const show = $('jDir').checked;
       must(await sb.from('profiles').insert({ id: S.uid, first: J.first, last: J.last, email: S.email || J.email, phone: J.phone, bday: J.bday, ints: J.ints, invited: J.inv, note: J.note, show_phone: show, show_email: show }));
-      J = { step: 1, ints: [], stage: 'details' }; await loadMe(); go('/pending');
+      J = { step: 1, ints: [], stage: 'details' }; localStorage.removeItem('wc_join'); await loadMe(); go('/pending');
     } else if (f.id === 'si') {
       SI.email = $('siV').value.trim().toLowerCase(); busy('siBtn', true, 'Sending…');
       await sendCode(SI.email, false).catch((e) => { if (/signups not allowed|not found|Signups/i.test(e.message)) throw new Error('We couldn’t find that email. New here? Tap “Join the community”.'); throw e; });
@@ -638,10 +647,17 @@ document.querySelectorAll('dialog').forEach((dl) => dl.addEventListener('click',
 let lastLoad = 0;
 async function backgroundRefresh() { if (document.querySelector('dialog[open]') || document.activeElement?.matches('input,textarea,select') || !isMember()) return; try { await loadAll(); lastLoad = Date.now(); render(); } catch (e) { console.error(e); } }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - lastLoad > 60e3) backgroundRefresh(); });
-if (!TEST_UID) sb.auth.onAuthStateChange((evt) => { if (evt === 'SIGNED_OUT') { S.uid = null; S.me = null; } });
+if (!TEST_UID) sb.auth.onAuthStateChange((evt, session) => {
+  if (evt === 'SIGNED_OUT') { S.uid = null; S.me = null; }
+  // Signed in by tapping the email link in another tab while this one waits on the code screen
+  if (evt === 'SIGNED_IN' && S.ready && !S.uid && (J.stage === 'code' || SI.stage === 'code') && !$('cBtn')?.disabled) setTimeout(() => finishSignIn(J.stage === 'code', session?.user?.email), 0);
+});
 render();
 (async () => {
   try { await Promise.all([loadMe(), loadWeek()]); if (isMember()) { rpc('touch').catch(() => {}); await loadAll(); } }
   catch (e) { console.error(e); }
-  S.ready = true; lastLoad = Date.now(); render();
+  S.ready = true; lastLoad = Date.now();
+  if (LINK_ERR) { go('/signin'); toast('That sign-in link has expired. Ask for a new code.'); return; }
+  if (FROM_LINK && S.uid) { await finishSignIn(false, S.email); return; }
+  render();
 })();
