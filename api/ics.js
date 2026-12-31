@@ -1,5 +1,7 @@
-// GET /api/ics?id=<event id>&on=<YYYY-MM-DD>
-// Returns a calendar file, so "Apple Calendar" (and any other calendar app) can add the event.
+// GET /api/ics?id=<event id>&on=<YYYY-MM-DD>&t=<member's sign-in token>
+// Returns a calendar file so "Apple Calendar" (and other calendar apps) can add the event.
+// Events are members-only, so the request carries the member's short-lived sign-in token
+// and the database checks it like any other request.
 const URL_ = process.env.VITE_SUPABASE_URL;
 const KEY = process.env.VITE_SUPABASE_ANON_KEY;
 
@@ -11,8 +13,11 @@ const addHour = (t) => { const [h, m] = t.split(':').map(Number); return `${Stri
 export default async function handler(req, res) {
   const id = String(req.query.id || '');
   const on = String(req.query.on || '');
+  const token = String(req.query.t || '');
   if (!/^[0-9a-f-]{36}$/.test(id)) return res.status(400).send('Bad event id');
-  const r = await fetch(`${URL_}/rest/v1/events?id=eq.${id}&select=*`, { headers: { apikey: KEY } });
+  if (!token) return res.status(401).send('Please open this from the app while signed in.');
+  const r = await fetch(`${URL_}/rest/v1/events?id=eq.${id}&select=*`, { headers: { apikey: KEY, Authorization: `Bearer ${token}` } });
+  if (r.status === 401) return res.status(401).send('Your sign-in expired. Open the app and try again.');
   const [e] = r.ok ? await r.json() : [];
   if (!e) return res.status(404).send('Event not found');
   const day = /^\d{4}-\d{2}-\d{2}$/.test(on) ? on : e.date;

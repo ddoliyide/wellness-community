@@ -1,59 +1,69 @@
-# Wellness Community
+# Wellness Community hub
 
-The Wellness Community events app. Members can:
+The home base for Wellness Community at ONE Los Angeles:
 
-- see what's coming up
-- RSVP
-- join or get directions
-- add events to Google, Outlook or Apple Calendar
-- post events and announcements
-- share photos
-- send a weekly roundup to WhatsApp
+- a public landing page
+- sign-up with interests, then leader approval
+- for approved members:
+  - events with RSVP and add-to-calendar
+  - a member directory
+  - prayer requests
+  - a community board
+  - a photo gallery
+- for leaders: approvals and a follow-up list
 
-Membership stays in WhatsApp. There are no accounts: people type their name once on each phone.
+WhatsApp stays where people chat day to day.
 
-- **Hosting:** Vercel (static site plus two small API routes)
-- **Data and photos:** Supabase (Postgres plus Storage)
+- **Hosting:** Vercel (static Vite site plus `/api/ics` for Apple Calendar files)
+- **Data, sign-in and photos:** Supabase (Postgres, Auth with emailed codes, Storage)
 
-## One-time setup
+## Setup (version 2)
 
-### 1. Supabase
+### 1. Database
+In Supabase, open **SQL Editor → New query**, paste all of `supabase/schema.sql` and click **Run**.
 
-1. Create a project at supabase.com. Pick a region close to the community.
-2. Open **SQL Editor → New query**, paste all of `supabase/schema.sql` and click **Run**.
-3. Set the organizer passcode. Use at least 6 digits, run this in the SQL Editor, then share the passcode only with leaders:
-   ```sql
-   insert into settings(key, value) values ('organizer_passcode', extensions.crypt('YOUR-PASSCODE', extensions.gen_salt('bf')))
-     on conflict (key) do update set value = excluded.value;
-   ```
-4. Under **Project Settings → API Keys**, copy:
-   - the Project URL
-   - the **publishable** key (or the legacy `anon` key)
-   - the **secret** key (or the legacy `service_role` key)
+This replaces the version 1 tables from the earlier name-only app. `supabase/schema-v1.sql` is kept for reference.
 
-### 2. Vercel
+### 2. Sign-in emails
+1. Go to **Authentication → Sign In / Providers → Email**. Make sure Email is enabled and "Confirm email" is on.
+2. Go to **Authentication → Emails → Templates**.
+   - In **Magic Link**, replace the body with something like:
+     `<h2>Your Wellness Community code</h2><p>Enter this code in the app: <b>{{ .Token }}</b></p>`
+   - Do the same in **Confirm signup**.
+3. Go to **Authentication → URL Configuration** and set **Site URL** to the live site address.
+4. Set up a sender. Supabase's built-in email only sends a few messages an hour, which is fine for testing but not for the whole community.
+   1. Set up a free [Resend](https://resend.com) account (or another SMTP service) with a domain you own.
+   2. Enter its SMTP details under **Authentication → Emails → SMTP Settings**.
+   3. Raise the email rate limit under **Authentication → Rate Limits**.
 
-1. Click **Add New → Project** and import this GitHub repo. Vercel detects Vite on its own.
-2. Before you deploy, add these **Environment Variables**:
-   - `VITE_SUPABASE_URL`: the Project URL
-   - `VITE_SUPABASE_ANON_KEY`: the publishable key
-   - `SUPABASE_SERVICE_ROLE_KEY`: the secret key. This one is only used by `/api/photo-delete` and never reaches the browser.
-3. Click Deploy, then share the link in the WhatsApp community.
+### 3. First leader
+Sign up in the app yourself, then run this in the SQL Editor, using your email:
+```sql
+update public.profiles set status = 'active', role = 'leader', approved_at = now() where email = 'you@example.com';
+```
+From then on, leaders approve people and make other leaders from inside the app.
 
-## How permissions work
+### 4. Vercel
+Set these environment variables:
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (the publishable key)
 
-- **Reading:** anyone with the link can read events, RSVPs, announcements and photos.
-- **Writing:** every write goes through database functions in `schema.sql`, and the tables themselves are read-only to the public.
-- **Device token:** each phone keeps a random token. You can edit or delete your own posts from a phone that has your token. Picking "That's me" on a new phone adds a token for that name.
-- **Organizers:** anyone with the organizer passcode can edit or remove anything. The passcode is stored as a bcrypt hash, and failed attempts are rate limited.
-- **Removing a photo:** this goes through `/api/photo-delete`, which checks permission in the database and then deletes the file.
+`SUPABASE_SERVICE_ROLE_KEY` is no longer used and can be deleted.
+
+## Who can see what
+- **Visitors:** only the landing page, including a "week with us" list with titles and times but no links or addresses.
+- **Signed in, waiting for approval:** only their own request.
+- **Members:**
+  - events, the directory, prayer, the board and photos
+  - phone, email and birthday only where each person allows it
+  - anonymous prayer requests show no name
+- **Leaders:** everything members see, plus contact details, who wrote anonymous or leaders-only requests, approvals and follow-up.
+
+All of this is enforced in the database (row level security), not only in the app.
 
 ## Local development
-
 ```
 cp .env.example .env.local   # fill in your Supabase values
 npm install
 npm run dev
 ```
-
-The `/api` routes only run on Vercel, or locally with `vercel dev`.
