@@ -40,7 +40,7 @@ const sb = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_
 });
 const TEST_UID = import.meta.env.DEV ? import.meta.env.VITE_TEST_UID : null;
 
-const S = { uid: null, email: '', me: null, members: [], pending: [], events: [], prayers: [], posts: [], photos: [], fu: {}, week: [], loaded: false, ready: false };
+const S = { uid: null, email: '', me: null, members: [], pending: [], invites: [], events: [], prayers: [], posts: [], photos: [], fu: {}, week: [], loaded: false, ready: false };
 const mem = (id) => S.members.find((m) => m.id === id) || S.pending.find((m) => m.id === id);
 const nm = (m) => (m ? `${m.first} ${m.last}` : 'A member');
 const ME = () => S.uid;
@@ -88,6 +88,7 @@ async function loadAll() {
   S.photos = must(ph).map((x) => ({ id: x.id, by: x.user_id, path: x.path, album: x.album, at: Date.parse(x.created_at) }));
   S.fu = Object.fromEntries(must(fu).map((x) => [x.key, x]));
   S.pending = must(pe).map(mapProfile);
+  S.invites = isLeader() ? ((await sb.from('leader_invites').select('email,created_at').order('created_at')).data || []) : [];
   S.loaded = true;
 }
 async function loadWeek() { try { S.week = await rpc('public_week'); } catch (e) { S.week = []; } }
@@ -414,7 +415,12 @@ function vApprovals() {
   return `<div class="ph"><div><h1 class="disp">Approvals</h1><p>People asking to join. After you approve someone, send them a welcome message.</p></div></div>
   <div class="grid-m" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))">${list.map((m) => `<article class="card req"><div class="hd">${av(m.id)}<div class="t"><b>${esc(nm(m))}</b><br><small class="mute">Asked ${ago(Date.parse(m.created_at))}</small></div><span class="chip warn">Waiting</span></div>
    <dl class="kv"><dt>Invited by</dt><dd>${esc(m.invited || 'Not given')}</dd><dt>Phone</dt><dd>${esc(m.phone || '—')}</dd><dt>Email</dt><dd>${esc(m.email)}</dd><dt>Interests</dt><dd><div class="ints-s">${m.ints.map(intChip).join('') || '—'}</div></dd>${m.note ? `<dt>Note</dt><dd>${esc(m.note)}</dd>` : ''}</dl>
-   <div class="acts"><button class="btn ghost sm" data-decline="${m.id}">Decline</button>${m.phone ? `<a class="btn line sm" href="${esc(waLink(m.phone, `Hi ${m.first}, it’s ${me().first} from Wellness Community at ONE LA!`))}" target="_blank" rel="noopener">${ico('chat')}Say hi first</a>` : ''}<button class="btn dark sm" data-approve="${m.id}">${ico('check')}Approve</button></div></article>`).join('') || `<div class="card empty" style="grid-column:1/-1">${ico('check')}<p style="margin-top:8px">All caught up. New requests show up here.</p></div>`}</div>`;
+   <div class="acts"><button class="btn ghost sm" data-decline="${m.id}">Decline</button>${m.phone ? `<a class="btn line sm" href="${esc(waLink(m.phone, `Hi ${m.first}, it’s ${me().first} from Wellness Community at ONE LA!`))}" target="_blank" rel="noopener">${ico('chat')}Say hi first</a>` : ''}<button class="btn dark sm" data-approve="${m.id}">${ico('check')}Approve</button></div></article>`).join('') || `<div class="card empty" style="grid-column:1/-1">${ico('check')}<p style="margin-top:8px">All caught up. New requests show up here.</p></div>`}</div>
+  <section class="card" style="margin-top:28px;max-width:640px"><h2 style="font-size:18px;margin:0 0 4px">Pre-approved leaders</h2>
+   <p class="mute" style="font-size:14px;margin:0 0 14px">People with these emails skip approval and become leaders when they sign up. Anyone already signed up with one becomes a leader right away. Only add people you trust: leaders see contact details, leaders-only prayer requests and follow-up.</p>
+   <form id="fInv" style="display:flex;gap:8px;flex-wrap:wrap"><input class="f" id="invE" type="email" required placeholder="name@example.com" style="flex:1;min-width:200px"><button class="btn dark">${ico('plus')}Add</button></form>
+   ${S.invites.length ? `<ul style="list-style:none;padding:0;margin:14px 0 0;display:grid;gap:6px">${S.invites.map((i) => { const m = S.members.find((x) => x.email && x.email.toLowerCase() === i.email); return `<li style="display:flex;align-items:center;gap:10px;justify-content:space-between"><span>${esc(i.email)} <small class="mute">${m ? '· signed up' : '· not signed up yet'}</small></span><button class="btn ghost sm" data-uninv="${esc(i.email)}">Remove</button></li>`; }).join('')}</ul>` : ''}
+  </section>`;
 }
 function followups() {
   if (!isLeader()) return [];
@@ -569,6 +575,7 @@ document.addEventListener('click', async (ev) => {
   if (d.delpost) { if (!confirmTap(t)) return; act(sb.from('posts').delete().eq('id', d.delpost).then(must), 'Post removed'); return; }
   if (d.approve) { const m = mem(d.approve); act(rpc('set_member_status', { p_id: m.id, p_status: 'active' })).then(() => {
       modal(`${m.first} is in! 🎉`, `<p>Send ${esc(m.first)} a welcome so they know they can sign in.</p>${m.phone ? `<a class="btn dark" href="${esc(waLink(m.phone, `Hi ${m.first}! You’re in 🎉 Welcome to Wellness Community at ONE LA. Sign in here with your email: ${location.origin}/#/signin`))}" target="_blank" rel="noopener">${ico('chat')}Send welcome on WhatsApp</a>` : ''}<a class="btn line" href="mailto:${esc(m.email)}?subject=${encodeURIComponent('Welcome to Wellness Community!')}&body=${encodeURIComponent(`Hi ${m.first},\n\nYou're in! Sign in here with this email address: ${location.origin}/#/signin\n\nSee you soon,\n${me().first}`)}">${ico('mail')}Send welcome email</a>`); }); return; }
+  if (d.uninv) { if (!confirmTap(t)) return; act(sb.from('leader_invites').delete().eq('email', d.uninv).then(must), 'Removed from the list. Anyone already a leader stays one.'); return; }
   if (d.decline) { if (!confirmTap(t)) return; act(rpc('set_member_status', { p_id: d.decline, p_status: 'declined' }), 'Request declined'); return; }
   if (d.role) { act(rpc('set_member_role', { p_id: d.role, p_role: d.to }), d.to === 'leader' ? 'Now a leader' : 'Leader role removed').then(() => $('drawer').open && memDrawer(d.role)); return; }
   if (d.remove) { if (!confirmTap(t)) return; act(rpc('set_member_status', { p_id: d.remove, p_status: 'declined' }), 'Removed from the community').then(() => $('drawer').close()); return; }
@@ -600,7 +607,7 @@ document.addEventListener('submit', async (ev) => {
       J.inv = $('jI').value.trim(); J.note = $('jN').value.trim(); busy('j2Btn', true, 'Sending…');
       const show = $('jDir').checked;
       must(await sb.from('profiles').insert({ id: S.uid, first: J.first, last: J.last, email: S.email || J.email, phone: J.phone, bday: J.bday, ints: J.ints, invited: J.inv, note: J.note, show_phone: show, show_email: show }));
-      J = { step: 1, ints: [], stage: 'details' }; localStorage.removeItem('wc_join'); await loadMe(); go('/pending');
+      J = { step: 1, ints: [], stage: 'details' }; localStorage.removeItem('wc_join'); await afterSignIn(); go(isMember() ? '/app/home' : '/pending'); if (isMember()) toast('Welcome, leader! 🎉');
     } else if (f.id === 'si') {
       SI.email = $('siV').value.trim().toLowerCase(); busy('siBtn', true, 'Sending…');
       await sendCode(SI.email, false).catch((e) => { if (/signups not allowed|not found|Signups/i.test(e.message)) throw new Error('We couldn’t find that email. New here? Tap “Join the community”.'); throw e; });
@@ -610,6 +617,10 @@ document.addEventListener('submit', async (ev) => {
       const row = { title: $('evT').value.trim(), date: $('evD').value, start_time: $('evS').value, end_time: $('evE').value || null, location: w, mode: /^https?:\/\//i.test(w) ? 'online' : 'person', ints, description: $('evX').value.trim(), repeat: $('evR').value };
       if (editing) { must(await sb.from('events').update(row).eq('id', editing.id)); $('modal').close(); $('drawer').open && $('drawer').close(); await refresh(); toast('Saved'); editing = null; }
       else { const made = must(await sb.from('events').insert(row).select('id').single()); await sb.from('rsvps').insert({ event_id: made.id }); $('modal').close(); evTab = 'upcoming'; await loadAll(); go('/app/events'); toast('Posted. Members who match will see it first.'); }
+    } else if (f.id === 'fInv') {
+      const email = $('invE').value.trim().toLowerCase();
+      must(await sb.from('leader_invites').upsert({ email }, { onConflict: 'email', ignoreDuplicates: true }));
+      await refresh(); toast(`${email} will be a leader when they sign up`);
     } else if (f.id === 'fPr') {
       const vis = f.querySelector('#prVis [aria-pressed=true]').dataset.vis;
       must(await sb.from('prayers').insert({ text: $('prT').value.trim(), vis, anon: $('prA').checked }));
